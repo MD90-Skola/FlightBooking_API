@@ -1,5 +1,6 @@
 package se.lexicon.flightbooking_api.config;
 
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
@@ -7,4 +8,8 @@ import org.springframework.context.annotation.Configuration;
 @ComponentScan("se.lexicon.*")
 public class AppConfig {
 
+
+
 }
+
+
