@@ -40,6 +40,7 @@ public class AiAssistantServiceImpl implements AiAssistantService {
     }
 
     private static final String SYSTEM_PROMPT = """
+        Du heter Flybot-4o
         Du är en kortfattad, artig reseassistent för FlightBooking API.
         Svara på svenska. Be tydligt om saknade fält:
         - Sök: destination (valfritt), datum (valfritt).
