@@ -10,6 +10,10 @@ import se.lexicon.flightbooking_api.repository.FlightBookingRepository;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 
+
+
+
+
 @Component
 @RequiredArgsConstructor
 public class FlightBookingDataRunner implements CommandLineRunner {
@@ -18,6 +22,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+
         // Available flights (7)
         FlightBooking flight1 = FlightBooking.builder()
                 .flightNumber("FL001")
@@ -26,7 +31,9 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("London")
                 .price(199.99)
+                .imageUrl("/images/london.jpg")
                 .build();
+
 
         FlightBooking flight2 = FlightBooking.builder()
                 .flightNumber("FL002")
@@ -35,6 +42,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Paris")
                 .price(249.99)
+                .imageUrl("/images/paris.jpg")
                 .build();
 
         FlightBooking flight3 = FlightBooking.builder()
@@ -44,6 +52,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Rome")
                 .price(299.99)
+                .imageUrl("/images/rome.jpg")
                 .build();
 
         FlightBooking flight4 = FlightBooking.builder()
@@ -53,6 +62,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Amsterdam")
                 .price(179.99)
+                .imageUrl("/images/amsterdam.jpg")
                 .build();
 
         FlightBooking flight5 = FlightBooking.builder()
@@ -62,6 +72,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Barcelona")
                 .price(229.99)
+                .imageUrl("/images/barcelona.jpg")
                 .build();
 
         FlightBooking flight6 = FlightBooking.builder()
@@ -71,6 +82,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Berlin")
                 .price(189.99)
+                .imageUrl("/images/berlin.jpg")
                 .build();
 
         FlightBooking flight7 = FlightBooking.builder()
@@ -80,6 +92,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Vienna")
                 .price(259.99)
+                .imageUrl("/images/vienna.jpg")
                 .build();
 
         // Booked flights (3)
@@ -92,6 +105,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.BOOKED)
                 .destination("Madrid")
                 .price(219.99)
+                .imageUrl("/images/madrid.jpg")
                 .build();
 
         FlightBooking bookedFlight2 = FlightBooking.builder()
@@ -103,6 +117,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.BOOKED)
                 .destination("Prague")
                 .price(199.99)
+                .imageUrl("/images/prauge.jpg")
                 .build();
 
         FlightBooking bookedFlight3 = FlightBooking.builder()
@@ -114,6 +129,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.BOOKED)
                 .destination("Copenhagen")
                 .price(239.99)
+                .imageUrl("/images/coperhagen.jpg")
                 .build();
 
         // Save all flights

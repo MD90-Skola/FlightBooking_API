@@ -12,4 +12,5 @@ public record FlightBookingDTO(
     String status,
     String destination,
     Double price
+
 ) {}

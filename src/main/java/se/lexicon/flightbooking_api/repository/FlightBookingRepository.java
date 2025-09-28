@@ -6,27 +6,27 @@ import se.lexicon.flightbooking_api.entity.FlightStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface FlightBookingRepository extends JpaRepository<FlightBooking, Long> {
-    
-    // Find flights by status (available, booked, cancelled)
+
+
+
+
+
+
     List<FlightBooking> findByStatus(FlightStatus status);
-    
-    // Find bookings by passenger email
-    List<FlightBooking> findByPassengerEmail(String email);
-    
-    // Find flights by destination
-    List<FlightBooking> findByDestination(String destination);
-    
-    // Find flights by departure time range
-    List<FlightBooking> findByDepartureTimeBetween(LocalDateTime start, LocalDateTime end);
-    
-    // Find flights by flight number
-    FlightBooking findByFlightNumber(String flightNumber);
-    
-    // Find available flights to a specific destination
-    List<FlightBooking> findByStatusAndDestination(FlightStatus status, String destination);
-    
-    // Find flights below a certain price
-    List<FlightBooking> findByPriceLessThanEqual(Double maxPrice);
+
+    List<FlightBooking> findByDestinationContainingIgnoreCaseAndStatusAndDepartureTimeAfter(
+            String destination, FlightStatus status, LocalDateTime departureAfter
+    );
+
+    Optional<FlightBooking> findFirstByPassengerEmailIgnoreCaseAndStatus(
+            String passengerEmail, FlightStatus status
+    );
+
+    List<FlightBooking> findByPassengerEmailIgnoreCase(String passengerEmail);
+
 }
+
+

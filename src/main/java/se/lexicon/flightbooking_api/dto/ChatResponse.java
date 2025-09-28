@@ -1,8 +1,6 @@
+// src/main/java/se/lexicon/flightbooking_api/dto/ChatResponse.java
 package se.lexicon.flightbooking_api.dto;
 
-/**
- * Svar från /api/chat
- */
 public class ChatResponse {
     private String reply;
 

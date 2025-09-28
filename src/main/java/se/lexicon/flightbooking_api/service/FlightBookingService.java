@@ -1,21 +1,22 @@
 package se.lexicon.flightbooking_api.service;
 
-import se.lexicon.flightbooking_api.dto.AvailableFlightDTO;
-import se.lexicon.flightbooking_api.dto.BookFlightRequestDTO;
-import se.lexicon.flightbooking_api.dto.FlightBookingDTO;
-import se.lexicon.flightbooking_api.dto.FlightListDTO;
+import se.lexicon.flightbooking_api.entity.FlightBooking;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface FlightBookingService {
 
-    FlightBookingDTO bookFlight(Long flightId, BookFlightRequestDTO bookingRequest);
+    List<FlightBooking> getAll();
 
-    void cancelFlight(Long flightId, String passengerEmail);
+    List<FlightBooking> getAvailable();
 
-    List<FlightListDTO> findAll();
+    List<FlightBooking> searchAvailableAfter(String destination, LocalDateTime earliest);
 
-    List<AvailableFlightDTO> findAvailableFlights();
+    Optional<FlightBooking> bookFlight(Long id, String name, String email);
 
-    List<FlightBookingDTO> findBookingsByEmail(String email);
+    Optional<FlightBooking> cancelFirstByEmail(String email);
+
+    List<FlightBooking> getByPassengerEmail(String email);
 }

@@ -1,185 +1,216 @@
 package se.lexicon.flightbooking_api.service;
 
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import se.lexicon.flightbooking_api.dto.BookFlightRequestDTO;
 import se.lexicon.flightbooking_api.dto.ChatRequest;
 import se.lexicon.flightbooking_api.dto.ChatResponse;
-import se.lexicon.flightbooking_api.dto.FlightBookingDTO;
-import se.lexicon.flightbooking_api.dto.AvailableFlightDTO;
+import se.lexicon.flightbooking_api.entity.FlightBooking;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-/**
- * AI-assistent med mjuk start:
- * - Enkel intent-detektering (sök/boka/avboka/mina bokningar)
- * - Kallar FlightBookingService när all data finns
- * - Annars: ber modellen guida vidare
- */
-
-
-
-
-
-
 
 @Service
 public class AiAssistantServiceImpl implements AiAssistantService {
 
-    private final ChatClient chatClient;
-    private final FlightBookingService flightBookingService;
+    private final FlightBookingService flightService;
 
-    public AiAssistantServiceImpl(ChatClient.Builder chatClientBuilder,
-                                  FlightBookingService flightBookingService) {
-        this.chatClient = chatClientBuilder.build();
-        this.flightBookingService = flightBookingService;
+    public AiAssistantServiceImpl(FlightBookingService flightService) {
+        this.flightService = flightService;
     }
 
-    private static final String SYSTEM_PROMPT = """
-        Du heter Flybot-4o
-        Du är en kortfattad, artig reseassistent för FlightBooking API.
-        Svara på svenska. Be tydligt om saknade fält:
-        - Sök: destination (valfritt), datum (valfritt).
-        - Boka: flightId (obligatoriskt), passengerName, passengerEmail.
-        - Avboka: flightId, email.
-        - Mina bokningar: email.
-        Hitta aldrig på flyg. Om något saknas: ställ en enda, specifik fråga.
-        """;
-
-    // Plocka ev. flightId / email / namn från fritext
-    private static final Pattern FLIGHT_ID = Pattern.compile("\\b(\\d{1,9})\\b");
-    private static final Pattern EMAIL = Pattern.compile("([\\w._%+-]+@[\\w.-]+\\.[A-Za-z]{2,})");
-    private static final Pattern NAME = Pattern.compile("namn\\s*[:=]\\s*([\\p{L} .'-]{2,})", Pattern.CASE_INSENSITIVE);
-
     @Override
-    public ChatResponse chat(ChatRequest request) {
-        String msg = (request != null && StringUtils.hasText(request.getMessage()))
-                ? request.getMessage().trim()
-                : "Hej!";
+    public ChatResponse chat(ChatRequest req) {
+        String msg = req == null ? "" : (req.getMessage() == null ? "" : req.getMessage().trim());
+        if (!StringUtils.hasText(msg)) {
+            return new ChatResponse("Hej! Jag är Airlines-bot. Vad vill du göra idag — se lediga flyg, boka, avboka eller kolla dina bokningar?");
+        }
 
         String lower = msg.toLowerCase(Locale.ROOT);
 
-        // === SÖK TILLGÄNGLIGA FLYG ===
-        if (containsAny(lower, "tillgängliga", "visa flyg", "sök flyg", "available", "sökningar")) {
-            List<AvailableFlightDTO> flights = flightBookingService.findAvailableFlights();
-            if (flights.isEmpty()) {
-                return new ChatResponse("Det finns tyvärr inga tillgängliga flyg just nu.");
-            }
-            StringBuilder sb = new StringBuilder("Här är tillgängliga flyg (FlightId – FlightNo – Destination – Avgång – Pris):\n");
-            for (AvailableFlightDTO f : flights) {
-                sb.append(String.format("%d – %s – %s – %s – %.2f%n",
-                        f.id(),               // record accessor (inte getId)
-                        f.flightNumber(),     // inte getFlightNumber
-                        f.destination(),
-                        f.departureTime(),
-                        f.price()));
-            }
-            sb.append("\nSkriv: \"Boka <flightId> åt <namn> email: <din@epost.se>\" för att boka.");
-            return new ChatResponse(sb.toString());
+        // 1) Se lediga flyg
+        if (containsAny(lower, "lediga", "tillgängliga", "available") && containsAny(lower, "flyg", "flights")) {
+            List<FlightBooking> list = flightService.getAvailable();
+            if (list.isEmpty()) return new ChatResponse("Just nu finns inga lediga flyg.");
+            return new ChatResponse(formatFlights("Lediga flyg", list));
         }
 
-        // === MINA BOKNINGAR ===
-        if (containsAny(lower, "mina bokningar", "mina biljetter", "my bookings")) {
-            String email = extractEmail(msg);
-            if (email == null) {
-                return new ChatResponse("Vilken e-postadress ska jag söka dina bokningar på?");
-            }
-            List<FlightBookingDTO> bookings = flightBookingService.findBookingsByEmail(email);
-            if (bookings.isEmpty()) {
-                return new ChatResponse("Jag hittade inga bokningar för " + email + ".");
-            }
-            StringBuilder sb = new StringBuilder("Dina bokningar:\n");
-            for (FlightBookingDTO b : bookings) {
-                // Antag att FlightBookingDTO är ett record med liknande fält/namn
-                sb.append(String.format("ID:%d – %s – %s → %s – Status:%s – Pris:%.2f%n",
-                        b.id(),
-                        b.flightNumber(),
-                        b.departureTime(),
-                        b.destination(),
-                        b.status(),
-                        b.price()));
-            }
-            return new ChatResponse(sb.toString());
+        // 2) Visa alla flyg
+        if (containsAny(lower, "alla flyg", "alla flights", "all flights")) {
+            List<FlightBooking> list = flightService.getAll();
+            return new ChatResponse(formatFlights("Alla flyg", list));
         }
 
-        // === AVBOKA ===
+        // 3) Sök flyg (destination + tidigast)
+        if (containsAny(lower, "sök", "search", "hitta")) {
+            String destination = extractDestination(lower);
+            LocalDateTime earliest = extractEarliest(lower);
+            if (!StringUtils.hasText(destination)) {
+                return new ChatResponse("Vilken destination vill du söka flyg till?");
+            }
+            List<FlightBooking> list = flightService.searchAvailableAfter(destination, earliest);
+            if (list.isEmpty()) return new ChatResponse("Jag hittade inga lediga flyg till " + destination + ".");
+            return new ChatResponse(formatFlights("Lediga flyg till " + destination, list));
+        }
+
+        // 4) Boka: "boka <id> åt <namn> <email>" eller "book id=3 name=... email=..."
+        if (containsAny(lower, "boka", "book ")) {
+            Long id = extractId(lower);
+            String email = extractEmail(lower);
+            String name = extractName(lower);
+            if (id == null) return new ChatResponse("Vilket flight-ID vill du boka? Skriv t.ex. 'boka 3 åt Anna anna@example.com'");
+            if (!StringUtils.hasText(name)) return new ChatResponse("Vad heter du? Skriv t.ex. 'boka " + id + " åt Anna anna@example.com'");
+            if (!StringUtils.hasText(email)) return new ChatResponse("Vilken e-post vill du använda? Skriv t.ex. 'boka " + id + " åt " + name + " anna@example.com'");
+
+            var booked = flightService.bookFlight(id, name, email);
+            if (booked.isEmpty()) {
+                return new ChatResponse("Kunde inte hitta ett ledigt flyg med id " + id + ".");
+            }
+            FlightBooking fb = booked.get();
+            if (!email.equalsIgnoreCase(fb.getPassengerEmail())) {
+                // om flighten inte var AVAILABLE händer ingen uppdatering i vår service – flagga som misslyckad
+                return new ChatResponse("Det ser ut som att flyget inte gick att boka. Är det redan bokat?");
+            }
+            String txt = "Bokat! " + fb.getFlightNumber() + " → " + fb.getDestination() +
+                    " (" + fb.getDepartureTime() + "). Bekräftelse skickas till " + email + ".";
+            return new ChatResponse(txt);
+        }
+
+        // 5) Avboka: "avboka <email>" / "cancel <email>"
         if (containsAny(lower, "avboka", "cancel")) {
-            Long id = extractFlightId(msg);
-            String email = extractEmail(msg);
-            if (id == null && email == null) {
-                return new ChatResponse("För att avboka behöver jag både flightId och e-post. Ex: \"Avboka 12, email: test@example.com\".");
-            } else if (id == null) {
-                return new ChatResponse("Vilket flightId vill du avboka?");
-            } else if (email == null) {
+            String email = extractEmail(lower);
+            if (!StringUtils.hasText(email)) {
                 return new ChatResponse("Vilken e-post är bokningen gjord med?");
             }
-            flightBookingService.cancelFlight(id, email);
-            return new ChatResponse("Klart! Jag har avbokat flight " + id + " för " + email + ".");
-        }
-
-        // === BOKA ===
-        if (containsAny(lower, "boka", "book")) {
-            Long id = extractFlightId(msg);
-            String email = extractEmail(msg);
-            String name = extractName(msg);
-
-            if (id == null || !StringUtils.hasText(name) || email == null) {
-                return new ChatResponse("""
-                        För att boka behöver jag:
-                        • flightId
-                        • namn (ex: "namn: Namn Efternamn")
-                        • e-post (ex: "email: test@example.com")
-                        Exempel: "Boka 12 åt namn: Namn Efternamn email: test@example.com"
-                        """);
+            var cancelled = flightService.cancelFirstByEmail(email);
+            if (cancelled.isEmpty()) {
+                return new ChatResponse("Jag hittade ingen aktiv bokning kopplad till " + email + ".");
             }
-
-            // BookFlightRequestDTO är ett record -> använd konstruktorn
-            BookFlightRequestDTO req = new BookFlightRequestDTO(name, email);
-            var booked = flightBookingService.bookFlight(id, req);
-
-            return new ChatResponse(String.format(
-                    "Bokat! %s till %s för %s (%s). Pris: %.2f. Boknings-ID: %d.",
-                    booked.flightNumber(),
-                    booked.destination(),
-                    booked.passengerName(),
-                    booked.passengerEmail(),
-                    booked.price(),
-                    booked.id()
-            ));
+            var fb = cancelled.get();
+            String txt = "Din bokning (" + fb.getFlightNumber() + " → " + fb.getDestination() + ") är nu avbokad.";
+            return new ChatResponse(txt);
         }
 
-        // === FALLBACK TILL MODELLEN ===
-        String llm = chatClient
-                .prompt()
-                .system(SYSTEM_PROMPT)
-                .user(msg)
-                .call()
-                .content();
+        // 6) Mina bokningar: "mina bokningar <email>" / "check bookings <email>"
+        if (containsAny(lower, "mina bokningar", "my bookings", "kolla bokningar", "check bookings")) {
+            String email = extractEmail(lower);
+            if (!StringUtils.hasText(email)) {
+                return new ChatResponse("Vilken e-post ska jag kolla bokningar för?");
+            }
+            var list = flightService.getByPassengerEmail(email);
+            if (list.isEmpty()) {
+                return new ChatResponse("Inga bokningar hittades för " + email + ".");
+            }
+            return new ChatResponse(formatFlights("Bokningar för " + email, list));
+        }
 
-        return new ChatResponse(llm);
+        // 7) Naturlig fras "jag vill resa till spanien ... tidigast möjligt"
+        if (containsAny(lower, "resa till", "till ")) {
+            String dest = extractDestination(lower);
+            if (!StringUtils.hasText(dest)) {
+                return new ChatResponse("Vilken destination tänker du på?");
+            }
+            LocalDateTime earliest = extractEarliest(lower);
+            var list = flightService.searchAvailableAfter(dest, earliest);
+            if (list.isEmpty()) return new ChatResponse("Jag hittade inga lediga flyg till " + dest + ".");
+            return new ChatResponse(formatFlights("Lediga flyg till " + dest, list));
+        }
+
+        // Fallback
+        return new ChatResponse("Jag kan hjälpa dig att: se lediga flyg, söka på destination, boka (t.ex. 'boka 3 åt Anna anna@example.com'), avboka ('avboka anna@example.com') eller visa dina bokningar ('mina bokningar anna@example.com').");
     }
 
-    private static boolean containsAny(String text, String... needles) {
-        for (String n : needles) if (text.contains(n)) return true;
+    // ----------------- Hjälpmetoder -----------------
+
+    private static boolean containsAny(String source, String... needles) {
+        for (String n : needles) if (source.contains(n)) return true;
         return false;
     }
 
-    private static Long extractFlightId(String text) {
-        Matcher m = FLIGHT_ID.matcher(text);
-        return m.find() ? Long.parseLong(m.group(1)) : null;
+    private static String formatFlights(String title, List<FlightBooking> flights) {
+        StringBuilder sb = new StringBuilder(title).append(":\n");
+        for (FlightBooking f : flights) {
+            sb.append("- ").append(f.getId())
+                    .append(" | ").append(f.getFlightNumber())
+                    .append(" | ").append(f.getDestination())
+                    .append(" | avgång: ").append(f.getDepartureTime())
+                    .append(" | pris: ").append(f.getPrice())
+                    .append("\n");
+        }
+        return sb.toString();
     }
 
-    private static String extractEmail(String text) {
-        Matcher m = EMAIL.matcher(text);
-        return m.find() ? m.group(1) : null;
+    private static String extractDestination(String lower) {
+        // Väldigt enkel heuristik: plocka ord efter "till "
+        int i = lower.indexOf("till ");
+        if (i >= 0) {
+            String rest = lower.substring(i + 5).trim();
+            // klipp vid första skiljetecken/kommandonyckelord
+            rest = rest.replaceAll("[^a-zåäö\\s-].*$", "").trim();
+            // ta första ordet
+            String[] parts = rest.split("\\s+");
+            if (parts.length > 0) return capitalize(parts[0]);
+        }
+        return null;
     }
 
-    private static String extractName(String text) {
-        Matcher m = NAME.matcher(text);
-        return m.find() ? m.group(1).trim() : null;
+    private static LocalDateTime extractEarliest(String lower) {
+        if (lower.contains("nu") || lower.contains("tidigast möjligt") || lower.contains("asap")) {
+            return LocalDateTime.now();
+        }
+        // Exempel: "2025-10-14"
+        var m = java.util.regex.Pattern
+                .compile("(\\d{4}-\\d{2}-\\d{2})")
+                .matcher(lower);
+        if (m.find()) {
+            LocalDate d = LocalDate.parse(m.group(1));
+            return d.atStartOfDay();
+        }
+        return LocalDateTime.now();
+    }
+
+    private static Long extractId(String lower) {
+        // "boka 3" => 3
+        var m = java.util.regex.Pattern
+                .compile("\\b(\\d{1,6})\\b")
+                .matcher(lower);
+        if (m.find()) {
+            try {
+                return Long.parseLong(m.group(1));
+            } catch (NumberFormatException ignored) {}
+        }
+        return null;
+    }
+
+    private static String extractEmail(String lower) {
+        var m = java.util.regex.Pattern
+                .compile("[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}")
+                .matcher(lower);
+        return m.find() ? m.group() : null;
+    }
+
+    private static String extractName(String lower) {
+        // Exempel: "boka 3 åt Anna anna@example.com"
+        int i = lower.indexOf("åt ");
+        if (i >= 0) {
+            String rest = lower.substring(i + 3).trim();
+            // ta första ordet som inte är email
+            String[] parts = rest.split("\\s+");
+            for (String p : parts) {
+                if (!p.contains("@")) return capitalize(p);
+            }
+        }
+        // alternativ: "name=Anna"
+        var m = java.util.regex.Pattern
+                .compile("name=([a-zåäöA-ZÅÄÖ-]+)")
+                .matcher(lower);
+        if (m.find()) return capitalize(m.group(1));
+        return null;
+    }
+
+    private static String capitalize(String s) {
+        if (!StringUtils.hasText(s)) return s;
+        return s.substring(0,1).toUpperCase(Locale.ROOT) + s.substring(1);
     }
 }
