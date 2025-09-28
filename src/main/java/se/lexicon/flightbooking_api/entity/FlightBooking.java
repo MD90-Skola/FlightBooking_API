@@ -44,6 +44,8 @@ public class FlightBooking {
     private LocalDateTime arrivalTime;
 
     private String imageUrl;
+    private String origin;
+
 
     // --- Hjälpmetoder (frivilliga men praktiska) ---
 

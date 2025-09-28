@@ -20,19 +20,23 @@ public class FlightBookingMapper {
             entity.getStatus().toString(),
             entity.getDestination(),
             entity.getPrice()
+
         );
     }
-    
+
     public AvailableFlightDTO toAvailableFlightDTO(FlightBooking entity) {
         return new AvailableFlightDTO(
-            entity.getId(),
-            entity.getFlightNumber(),
-            entity.getDepartureTime(),
-            entity.getArrivalTime(),
-            entity.getDestination(),
-            entity.getPrice()
+                entity.getId(),
+                entity.getFlightNumber(),
+                entity.getDepartureTime(),
+                entity.getArrivalTime(),
+                entity.getOrigin(),
+                entity.getDestination(),
+                entity.getPrice(),
+                entity.getImageUrl()
         );
     }
+
 
     public FlightListDTO toListDTO(FlightBooking entity) {
         return new FlightListDTO(

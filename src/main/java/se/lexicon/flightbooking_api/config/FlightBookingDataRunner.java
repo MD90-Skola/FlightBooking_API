@@ -31,6 +31,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("London")
                 .price(199.99)
+                .origin("GOT")
                 .imageUrl("/images/london.jpg")
                 .build();
 
@@ -42,6 +43,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Paris")
                 .price(249.99)
+                .origin("GOT")
                 .imageUrl("/images/paris.jpg")
                 .build();
 
@@ -52,6 +54,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Rome")
                 .price(299.99)
+                .origin("GOT")
                 .imageUrl("/images/rome.jpg")
                 .build();
 
@@ -62,6 +65,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Amsterdam")
                 .price(179.99)
+                .origin("GOT")
                 .imageUrl("/images/amsterdam.jpg")
                 .build();
 
@@ -72,6 +76,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Barcelona")
                 .price(229.99)
+                .origin("GOT")
                 .imageUrl("/images/barcelona.jpg")
                 .build();
 
@@ -82,6 +87,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Berlin")
                 .price(189.99)
+                .origin("GOT")
                 .imageUrl("/images/berlin.jpg")
                 .build();
 
@@ -92,6 +98,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.AVAILABLE)
                 .destination("Vienna")
                 .price(259.99)
+                .origin("GOT")
                 .imageUrl("/images/vienna.jpg")
                 .build();
 
@@ -105,6 +112,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.BOOKED)
                 .destination("Madrid")
                 .price(219.99)
+                .origin("GOT")
                 .imageUrl("/images/madrid.jpg")
                 .build();
 
@@ -117,6 +125,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.BOOKED)
                 .destination("Prague")
                 .price(199.99)
+                .origin("GOT")
                 .imageUrl("/images/prauge.jpg")
                 .build();
 
@@ -129,6 +138,7 @@ public class FlightBookingDataRunner implements CommandLineRunner {
                 .status(FlightStatus.BOOKED)
                 .destination("Copenhagen")
                 .price(239.99)
+                .origin("GOT")
                 .imageUrl("/images/coperhagen.jpg")
                 .build();
 

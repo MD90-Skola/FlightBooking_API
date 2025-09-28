@@ -1,5 +1,4 @@
 package se.lexicon.flightbooking_api.dto;
-
 import java.time.LocalDateTime;
 
 public record FlightBookingDTO(
@@ -12,5 +11,6 @@ public record FlightBookingDTO(
     String status,
     String destination,
     Double price
+
 
 ) {}

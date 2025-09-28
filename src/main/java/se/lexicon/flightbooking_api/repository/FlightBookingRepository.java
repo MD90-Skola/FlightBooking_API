@@ -10,10 +10,7 @@ import java.util.Optional;
 
 public interface FlightBookingRepository extends JpaRepository<FlightBooking, Long> {
 
-
-
-
-
+    Optional<FlightBooking> findTopByOrderByPriceAsc(); // ← ; behövs här
 
     List<FlightBooking> findByStatus(FlightStatus status);
 
@@ -26,7 +23,7 @@ public interface FlightBookingRepository extends JpaRepository<FlightBooking, Lo
     );
 
     List<FlightBooking> findByPassengerEmailIgnoreCase(String passengerEmail);
-
 }
+
 
 
